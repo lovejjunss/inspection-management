@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>정기점검 확인서 관리</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--main:#2563eb;--dark:#172033;--muted:#64748b;--line:#e2e8f0;--good:#16a34a;--warn:#b45309;--bad:#dc2626}*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI','Malgun Gothic',Arial,sans-serif;background:var(--bg);color:var(--dark)}header{background:linear-gradient(135deg,#1d4ed8,#2563eb,#38bdf8);color:#fff;padding:26px 28px}header h1{margin:0;font-size:28px}header p{margin:8px 0 0;opacity:.92}.wrap{max-width:1440px;margin:auto;padding:20px}.upload,.card,.filter,.kpi{background:var(--card);border-radius:17px;box-shadow:0 7px 22px rgba(15,23,42,.06)}.upload{display:flex;justify-content:space-between;align-items:center;gap:14px;border:2px dashed #93c5fd;padding:20px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--main);color:#fff}.btn.dark{background:#0f172a}.btn.light{background:#e0ecff;color:#1d4ed8}.btn.small{padding:5px 9px;font-size:12px}.btn.danger{background:#fee2e2;color:#b91c1c}.status,.note{font-size:13px;color:var(--muted);margin-top:7px}.hint{padding:11px 14px;border-radius:12px;background:#eff6ff;color:#1e40af;margin:16px 0;font-size:13px}.filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:16px 0;align-items:stretch}.filter{padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:flex-start}.filter label{min-height:19px}.filter input,.filter select{height:40px;min-width:0}label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin-bottom:6px}input,select,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff}textarea{min-height:60px}.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}.kpi{padding:17px;min-height:106px}.kpi .t{font-size:13px;color:var(--muted);font-weight:700}.kpi .v{font-size:26px;font-weight:800;margin-top:10px}.kpi .s{font-size:12px;color:var(--muted);margin-top:6px}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}.card{padding:18px;margin-bottom:18px;min-width:0}.card h2{font-size:18px;margin:0 0 14px}.chartbox{position:relative;height:300px}.chartbox canvas{width:100%!important;height:100%!important}.tablebox{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:11px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:10px 9px;text-align:left;white-space:nowrap}th{background:#f8fafc;color:#334155;position:sticky;top:0;z-index:1}td.num{text-align:right}.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:12px;background:#e2e8f0}.pill.ok{background:#dcfce7;color:#166534}.pill.bad{background:#fee2e2;color:#991b1b}.pill.warn{background:#fef3c7;color:#92400e}.entry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.entry .wide{grid-column:span 2}.entry .full{grid-column:1/-1}.muted{color:var(--muted)}.empty{padding:22px;color:var(--muted);text-align:center}.footer{font-size:12px;color:var(--muted);padding-bottom:30px}.alert{color:var(--bad)}@media(max-width:1050px){.filters,.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.entry{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.filters,.kpis,.entry{grid-template-columns:1fr}.entry .wide{grid-column:span 1}header h1{font-size:22px}}
+.device-tabs{display:flex;gap:8px;margin:16px 0 4px;flex-wrap:wrap}.device-tab{border:1px solid #cbd5e1;border-radius:11px;padding:11px 23px;background:#fff;color:#334155;cursor:pointer;font-size:15px;font-weight:700}.device-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}.device-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+
+.person-pick{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px;background:#f8fafc}
+.person-pick .person-pick-title{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:9px}
+.person-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.person-options label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;color:var(--dark);font-size:13px;cursor:pointer}
+.person-options input[type=checkbox]{width:auto;accent-color:var(--main);margin:0}
+.person-options label.all{font-weight:800;color:var(--main)}
+@media(max-width:850px){.person-options{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:470px){.person-options{grid-template-columns:repeat(2,1fr)}}
+
+.quick-card{background:#fff;border-radius:17px;padding:20px;margin:16px 0;box-shadow:0 7px 22px rgba(15,23,42,.06)}
+.quick-card h2{font-size:19px;margin:0 0 13px}.quick-row{display:grid;grid-template-columns:1.05fr 1.2fr 1.6fr .75fr .8fr auto;gap:12px;align-items:end}
+.quick-row>div{min-width:0}.quick-row select,.quick-row input{height:43px}.quick-row .btn{height:43px;padding:0 23px}.quick-hint{margin-top:9px;color:#64748b;font-size:12px}
+.person-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.person-tab{border:1px solid #cbd5e1;border-radius:11px;background:#fff;padding:11px 15px;cursor:pointer;font-weight:700;color:#334155}.person-tab.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.person-tab .count{font-size:11px;opacity:.75;margin-left:4px}
+.person-view{border:1px solid #dbeafe}.person-view h2{margin-bottom:12px}.advanced-view{margin:14px 0 20px}.advanced-view>summary{cursor:pointer;color:#475569;font-size:13px;font-weight:700;padding:9px 4px}.advanced-view .filters{margin-top:8px}.save-message{margin:10px 0;font-weight:700;color:#166534;font-size:14px}.latest-saved{margin-top:12px;padding:15px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4}.latest-saved strong{display:block;margin-bottom:10px;color:#166534}.latest-saved-content{font-size:15px}.recent-record{background:#ecfdf5!important;outline:2px solid #16a34a;outline-offset:-2px}
+@media(max-width:1050px){.quick-row{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-row .btn{width:100%}}
+@media(max-width:620px){.quick-row{grid-template-columns:1fr}.person-tab{padding:9px 11px}}
+.filters{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.filters .filter{min-width:0}@media(max-width:1100px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.filters{grid-template-columns:1fr}}
+
+/* ===== ATEC portal style overrides ===== */
+:root{--atec-blue:#0d68b2;--atec-blue-dark:#07548f;--atec-sky:#88bee9;--atec-panel:#f0f4f8;--atec-border:#cfd8e3;--atec-gray:#6b7785;--atec-bg:#e9edf2;--atec-card:#ffffff;}
+html,body{background:var(--atec-bg)}
+body{font-family:'Malgun Gothic','Segoe UI',Arial,sans-serif;color:#223041}
+a{text-decoration:none;color:inherit}
+.atec-topline{display:flex;align-items:center;gap:24px;justify-content:space-between;background:#fff;border-bottom:1px solid #d8e0e8;padding:0 18px;height:58px}
+.atec-brand{display:flex;align-items:center;gap:10px;font-weight:800;white-space:nowrap}
+.atec-brand .logo{font-size:24px;color:#e6004c;letter-spacing:1px;font-weight:900}
+.atec-brand .name{font-size:16px;color:#465463}
+.atec-global-nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;font-weight:700;color:#394858}
+.atec-global-nav span{padding:8px 4px}
+.atec-bluebar{height:52px;background:var(--atec-blue);display:flex;align-items:center;justify-content:space-between;padding:0 18px;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.atec-bluebar .left{display:flex;align-items:center;gap:18px;font-weight:800}.atec-bluebar .home{font-size:19px}.atec-bluebar .title{font-size:17px}.atec-bluebar .sub{opacity:.88;font-size:13px;font-weight:500}
+.atec-bluebar .user{font-size:14px;font-weight:700;opacity:.95}
+.portal-shell{display:grid;grid-template-columns:230px minmax(0,1fr) 280px;gap:12px;max-width:1600px;margin:14px auto;padding:0 12px 24px}
+.portal-side,.portal-right{min-width:0}
+.portal-main{min-width:0}
+.side-block,.right-block,.hero-panel,.kpi,.card,.upload,.quick-card{border-radius:0;box-shadow:none;border:1px solid var(--atec-border)}
+.side-block,.right-block,.hero-panel,.card,.quick-card,.upload{background:var(--atec-card)}
+.profile-card{overflow:hidden;margin-bottom:10px}
+.profile-card .profile-head{background:#2b86cf;color:#fff;padding:18px 12px;text-align:center}
+.profile-avatar{width:74px;height:74px;border-radius:50%;background:#e6eef7;color:#0d68b2;display:grid;place-items:center;font-size:28px;font-weight:800;margin:0 auto 10px;border:3px solid rgba(255,255,255,.9)}
+.profile-name{font-size:22px;font-weight:800;line-height:1.2}
+.profile-sub{font-size:13px;opacity:.9;margin-top:4px}
+.profile-meta{padding:12px;background:#f7fbff;font-size:13px;color:#38536e;line-height:1.8}
+.side-section{margin-bottom:10px;background:#fff;border:1px solid var(--atec-border)}
+.side-title{background:#7db9ea;color:#fff;padding:11px 14px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:space-between}
+.side-menu{padding:10px 0}
+.side-menu a{display:flex;justify-content:space-between;padding:9px 14px;color:#274158;font-size:14px;font-weight:700}
+.side-menu a:hover{background:#eef6fd}
+.side-mini{padding:14px;color:#5f6c79;font-size:13px;line-height:1.7}
+.dashboard-stage{display:grid;gap:12px}
+.hero-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hero-panel{position:relative;overflow:hidden;height:130px;color:#fff;display:flex;align-items:flex-end;padding:16px}
+.hero-panel:before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.1),rgba(0,0,0,.34))}
+.hero-panel .hero-kor,.hero-panel .hero-big{position:relative;z-index:1}
+.hero-panel .hero-kor{font-size:17px;font-weight:700;opacity:.9}
+.hero-panel .hero-big{font-size:36px;font-weight:900;line-height:1;margin-top:8px}
+.hero-blue{background:linear-gradient(135deg,#4aa3e6,#176cb7)}
+.hero-green{background:linear-gradient(135deg,#4ca44c,#2f7c3d)}
+.hero-orange{background:linear-gradient(135deg,#f0a35f,#cf7631)}
+.wrap{max-width:none;margin:0;padding:0}
+header{display:none}
+.upload{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#f9fbfd;border:1px solid var(--atec-border)}
+.upload strong{font-size:15px}
+.hint{background:#f4f9fe;border:1px solid #d3e8fb;color:#245378;border-radius:0;margin:0;padding:12px 14px}
+.device-tabs{margin:0;background:#fff;border:1px solid var(--atec-border);padding:10px}
+.device-tab{border-radius:0;padding:10px 20px;font-size:14px;background:#fff;border:1px solid #aac6dd}
+.device-tab.active{background:var(--atec-blue);border-color:var(--atec-blue);color:#fff}
+.quick-card{padding:16px;background:#fff}
+.quick-card h2,.card h2{font-size:18px;color:#23415e}
+.quick-row{grid-template-columns:1fr 1fr 1.4fr .8fr .8fr auto}
+.quick-row select,.quick-row input,.filters select,.filters input,.entry input,.entry select,.entry textarea{border-radius:0;border:1px solid #bfcdd9;background:#fff}
+.btn{border-radius:0;background:var(--atec-blue)}
+.btn:hover{filter:brightness(.96)}
+.btn.light{background:#e5f1fb;color:#1f5c8d}.btn.dark{background:#39566f}.btn.danger{background:#fee2e2;color:#b91c1c}
+.kpis{grid-template-columns:repeat(5,1fr);gap:10px;margin:0}
+.kpi{background:#fff;padding:14px 16px;min-height:96px}
+.kpi .t{color:#567086}.kpi .v{font-size:24px;color:#1d3550}.kpi .s{font-size:12px}
+.portal-content-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.grid{gap:12px}.card{padding:16px;background:#fff}
+.tablebox{border-radius:0;border:1px solid var(--atec-border)}
+th{background:#eef4f8;color:#34516b}
+.person-view{margin:0}.person-tabs{margin-top:4px}.person-tab{border-radius:0;padding:10px 12px}.person-tab.active{background:var(--atec-blue);border-color:var(--atec-blue)}
+.advanced-view{background:#fff;border:1px solid var(--atec-border);padding:0 12px;border-radius:0;margin:0}.advanced-view>summary{padding:12px 0}
+.filters{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0;padding-bottom:12px}
+.filter{border-radius:0;box-shadow:none;border:1px solid var(--atec-border);padding:10px;background:#f9fbfd}
+.entry{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.person-pick{border-radius:0;background:#f7fbff}
+.footer{max-width:1600px;margin:0 auto;padding:8px 12px 30px;color:#667786}
+.right-block{margin-bottom:10px;background:#fff;border:1px solid var(--atec-border)}
+.right-title{background:#7db9ea;color:#fff;padding:11px 14px;font-weight:800;font-size:16px}
+.calendar-wrap{padding:12px 14px}.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#304b66}.calendar-month{font-size:30px;font-weight:800;letter-spacing:1px}.calendar-small{font-size:14px;font-weight:700;color:#67809a}
+.calendar-week,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calendar-week div{font-size:12px;color:#6e7f90;padding:4px 0}.calendar-grid div{padding:6px 0;border:1px solid #edf2f6;background:#fafcfe;font-size:13px}.calendar-grid .muted{color:#b7c2cd;background:#f8fafc}.calendar-grid .today{background:#0d68b2;color:#fff;font-weight:800;border-color:#0d68b2}
+.today-box{padding:14px;line-height:1.8;color:#4a5c6e;font-size:14px}.today-box strong{color:#1f3650}
+.recent-list{padding:8px 0}.recent-item{padding:10px 14px;border-top:1px solid #ecf0f4}.recent-item:first-child{border-top:0}.recent-item .line1{font-weight:800;color:#243f5b;font-size:14px}.recent-item .line2{font-size:12px;color:#6d7b88;margin-top:4px}
+.empty-note{padding:18px 14px;color:#748190;font-size:13px}
+.right-stat{display:flex;justify-content:space-between;padding:12px 14px;border-top:1px solid #edf2f6;font-size:13px;color:#4c647b}
+.right-stat b{color:#0d68b2}
+.portal-note-box{padding:14px;color:#5d6c7a;font-size:13px;line-height:1.7}
+@media(max-width:1300px){.portal-shell{grid-template-columns:210px minmax(0,1fr)}.portal-right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.right-block{margin:0}.hero-grid{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:980px){.portal-shell{grid-template-columns:1fr}.portal-side,.portal-right{display:block}.hero-grid,.grid,.kpis,.filters,.quick-row,.entry{grid-template-columns:1fr 1fr}.atec-global-nav{display:none}}
+@media(max-width:640px){.hero-grid,.grid,.kpis,.filters,.quick-row,.entry{grid-template-columns:1fr}.portal-shell{padding:0 8px 18px}.atec-bluebar{height:auto;padding:10px 12px;gap:8px;flex-direction:column;align-items:flex-start}.atec-topline{height:auto;padding:12px;align-items:flex-start}.atec-topline{flex-direction:column}}
+</style>
+<style>
+/* 점검 업무 중심 레이아웃 */
+.portal-shell{grid-template-columns:190px minmax(0,1fr) 240px;gap:12px}
+.atec-topline{height:48px}.atec-bluebar{height:47px}
+.portal-main .dashboard-stage{gap:11px}
+.portal-side .side-section{position:sticky;top:12px}
+.quick-card{margin:0}.portal-right .right-block{margin:0}
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1250px){.portal-shell{grid-template-columns:170px minmax(0,1fr)}.portal-right{grid-column:2;display:block}}
+@media(max-width:980px){.portal-shell{grid-template-columns:1fr}.portal-side .side-section{position:static}.portal-right{grid-column:1}}
+</style></head>
+<body>
+<div class="atec-topline">
+<div class="atec-brand"><span class="logo">ATEC</span><span class="name">에이텍</span></div>
+
+</div>
+<div class="atec-bluebar">
+<div class="left"><span class="home">▣ 정기점검 확인서 관리</span><span class="sub">개인별 저장 · 월별 점검 · 은행/세부지점 관리</span></div>
+<div class="user" id="portalUserInfo">정기점검 확인서 관리자</div>
+</div>
+<div class="portal-shell">
+<aside class="portal-side">
+
+<section class="side-section">
+<div class="side-title">점검 메뉴 <span>›</span></div>
+<div class="side-menu">
+<a href="#quickEntrySection">정기점검 입력 <span>›</span></a>
+<a href="#personalSection">개인별 저장내역 <span>›</span></a>
+<a href="#statsSection">점검 통계 <span>›</span></a>
+<a href="#detailSection">상세 점검내역 <span>›</span></a>
+</div>
+</section>
+
+</aside>
+<main class="portal-main">
+<div class="dashboard-stage">
+
+<section class="upload" id="dropZone"><div><strong>엑셀 일괄 입력 (선택 사항)</strong><div class="status" id="fileStatus">.xlsx / .xls / .csv 지원 · 기존 데이터에 추가됩니다.</div></div><div class="actions"><button class="btn" id="uploadBtn">엑셀 파일 선택</button><button class="btn light" id="templateBtn">입력 양식 다운로드</button><button class="btn dark" id="exportBtn">현재 데이터 내보내기</button><input accept=".xlsx,.xls,.csv" hidden="" id="fileInput" type="file"/></div></section>
+
+<nav aria-label="장비 종류 선택" class="device-tabs"><button aria-pressed="true" class="device-tab active" data-device="" type="button">전체</button><button aria-pressed="false" class="device-tab" data-device="ATM" type="button">ATM</button><button aria-pressed="false" class="device-tab" data-device="단말기" type="button">단말기</button></nav>
+<section class="quick-card" id="quickEntrySection"><h2>정기점검 빠른 입력</h2>
+<form class="quick-row" id="quickForm">
+<div><label for="quickPerson">인원 *</label><select id="quickPerson" required=""><option value="">인원 선택</option></select></div>
+<div><label for="quickBank">은행 *</label><select id="quickBank" required=""><option value="">은행 선택</option></select></div>
+<div><label for="quickBranch">세부 지점</label><select id="quickBranch"><option value="">은행을 먼저 선택</option></select></div>
+<div><label for="quickMonth">점검 월 *</label><select id="quickMonth" required=""><option value="">월 선택</option></select></div>
+<div><label for="quickResult">점검결과 *</label><select id="quickResult" required=""><option value="Y">Y (정상)</option><option value="N">N (이상)</option></select></div>
+<div><button class="btn" type="submit">저장</button></div></form>
+<div class="quick-hint">ATM·단말기를 선택한 뒤 저장하면 해당 장비로 기록됩니다. 선택한 월의 1일 기준으로 저장됩니다.</div>
+<div aria-live="polite" class="save-message" id="quickSaved" role="status"></div><div class="latest-saved" hidden="" id="latestSaved"><strong>방금 저장한 점검 내역</strong><div id="latestSavedContent"></div></div></section>
+<section class="card person-view" id="personalSection"><h2>개인별 저장 내역 <span class="note">(저장 즉시 반영)</span></h2><nav aria-label="직원별 기록 선택" class="person-tabs" id="personalTabs"></nav><div class="tablebox"><table id="personRecordTable"></table></div></section>
+<details class="advanced-view"><summary>상세 검색 및 필터 펼치기</summary>
+<section class="filters"><div class="filter"><label for="personFilter">인원</label><select id="personFilter"><option value="">전체 인원</option></select></div><div class="filter"><label for="bankFilter">은행</label><select id="bankFilter"><option value="">전체 은행</option></select></div><div class="filter"><label for="branchFilter">세부 지점</label><select id="branchFilter"><option value="">전체 지점</option></select></div><div class="filter"><label for="monthFilter">점검 월</label><select id="monthFilter"><option value="">전체 월</option></select></div><div class="filter"><label for="resultFilter">점검결과</label><select id="resultFilter"><option value="">전체 결과</option></select></div><div class="filter"><label for="searchInput">검색</label><input id="searchInput" placeholder="은행 / 지점 / 장비 / 담당자"/></div></section></details>
+<section class="kpis" id="statsSection"><div class="kpi"><div class="t">전체 점검 건수</div><div class="v" id="kTotal">0건</div><div class="s">필터 적용 기준</div></div><div class="kpi"><div class="t">점검 Y (정상)</div><div class="v" id="kNormal">0건</div><div class="s">정상 판정</div></div><div class="kpi"><div class="t">점검 N (이상)</div><div class="v" id="kIssue">0건</div><div class="s">이상 및 조치필요</div></div><div class="kpi"><div class="t">정상 비율</div><div class="v" id="kRate">0%</div><div class="s">Y / 전체 점검</div></div><div class="kpi"><div class="t">점검 담당 인원</div><div class="v" id="kPeople">0명</div><div class="s">필터 적용 기준</div></div></section>
+<section class="grid"><div><article class="card"><h2>월별 점검 건수</h2><div class="chartbox"><canvas id="monthChart"></canvas></div></article><article class="card"><h2>은행별 점검 건수</h2><div class="chartbox"><canvas id="bankChart"></canvas></div></article></div><div><article class="card"><h2>담당자별 점검 건수</h2><div class="chartbox"><canvas id="personChart"></canvas></div></article><article class="card"><h2>점검결과 비율</h2><div class="chartbox"><canvas id="resultChart"></canvas></div></article></div></section>
+<section class="grid"><article class="card"><h2>은행별 요약</h2><div class="tablebox"><table id="summaryTable"></table></div></article><article class="card"><details><summary style="cursor:pointer;font-weight:700">상세 점검 내역 입력 (지점명·날짜 등)</summary><h2>상세 입력</h2><form class="entry" id="entryForm"><div><label>은행명 *</label><input id="fBank" list="bankList" placeholder="예: ○○은행" required=""/></div><div><label>지점명 *</label><input id="fBranch" list="branchList" placeholder="예: 대전중앙점" required=""/></div><div><label>점검일자 *</label><input id="fDate" required="" type="date"/></div><div><label>장비명</label><input id="fDevice" list="deviceList" placeholder="ATM 또는 단말기"/></div><div class="person-pick"><div class="person-pick-title">상세 입력 담당 인원 선택</div><div class="person-options" id="personOptions"></div><div class="note">전체 선택 후 저장하면 10명 각각의 점검 내역으로 저장됩니다. 위 인원 필터에서 개인별로 확인할 수 있습니다.</div></div><div><label>점검결과</label><select id="fResult"><option value="Y">Y (정상)</option><option value="N">N (이상)</option></select></div><div class="full"><label>비고</label><textarea id="fNote" placeholder="조치 내역 / 특이사항"></textarea></div><div class="full actions"><button class="btn" type="submit">점검 내역 저장</button><button class="btn light" id="clearFormBtn" type="button">입력 초기화</button></div><datalist id="deviceList"><option value="ATM"></option><option value="단말기"></option></datalist><datalist id="bankList"></datalist><datalist id="branchList"></datalist><datalist id="personList"></datalist><input id="fReceived" type="hidden"/></form></details></article></section>
+<article class="card" id="detailSection"><h2>상세 점검 내역 <span class="note" id="detailCount"></span></h2><div class="tablebox"><table id="detailTable"></table></div></article>
+</div>
+</main>
+<aside class="portal-right">
+
+
+<section class="right-block">
+<div class="right-title">최근 저장 내역</div>
+<div class="recent-list" id="recentRecordList"></div>
+<div class="right-stat"><span>최근 5건 표시</span><b id="recentRecordCount">0건</b></div>
+</section>
+
+</aside>
+</div>
+<div class="footer">점검 기록은 이 브라우저에 저장됩니다. 다른 PC와 자동 동기화되지 않으므로 엑셀로 정기 백업하세요.</div>
+<script>
+'use strict';
+const KEY='bank_inspections_dashboard_v1';
+const columns=['은행명','지점명','점검일자','장비명','점검담당자','점검결과','확인서수령일','비고'];
+const A={bank:['은행명','은행','고객사'],branch:['지점명','지점','영업점','점포명','사이트'],date:['점검일자','정기점검일자','점검일','방문일자','일자'],device:['장비명','장비','기종','장비종류'],manager:['점검담당자','담당자','점검자','기사명','방문기사'],result:['점검결과','결과','점검상태'],received:['확인서수령일','수령일자','수령일'],note:['비고','특이사항','조치내용','메모']};
+const BRANCH_MASTER={
+'기업':['기업외주441','기업외주442','기업외주443'],
+'수협':['수협충청지역금융본부','수협대전','수협둔산지점','수협세종금융본부'],
+'신한':['신한엑스포타워금융센터','신한용전동','신한서대전','신한노은','신한대덕테크노밸리금융센터','신한도안','신한논산금융센터','신한세종','신한세종중앙','신한세종국책연구단지(출)','신한세종시청(출)','신한대전충남나라사랑카드발급소','신한계룡대(출)','신한육군훈련소(출)','신한대전법원'],
+'우리':['우리대전중앙지점','우리대전복지점','우리한국전자통신연구원(출)','우리한국원자력연구원(출)','우리카이스트(출)','우리계룡지점','우리대전금융센터','우리엑스포금융센터','우리유성금융센터','우리용문역지점','우리세이지점','우리둔산지점','우리대덕지점','우리노은지점','우리대덕테크노밸리지점','우리충청영업본부','우리대전지원센터','우리대전태평동','우리대전성모병원(출)','우리철도타워지점','우리대덕특구지점','우리세종신도시금융센터','우리대전무역회관지점','우리공주지점','우리세종중앙지점'],
+'이마트':['이마트트레이더스월평점','이마트대전터미널','이마트세종점','이마트둔산점'],
+'현대백화점':['현대백화점대전아울렛']
+};
+const BANK_ALIAS={'IBK기업은행':'기업','Sh수협은행':'수협','신한은행':'신한','우리은행':'우리'};
+function branchesFor(bank){const key=BANK_ALIAS[bank]||bank;const master=BRANCH_MASTER[key]||[];return [...new Set([...master,...records.filter(r=>r.bank===bank).map(r=>r.branch).filter(v=>v&&v!=='월간점검')])];}
+function refreshBranchSelect(selectId,bank,emptyText){const el=byId(selectId);if(!el)return;const old=el.value;const vals=bank?branchesFor(bank):selectId==='branchFilter'?[...new Set(records.map(r=>r.branch).filter(v=>v&&v!=='월간점검'))].sort((a,b)=>a.localeCompare(b,'ko')):[];const placeholder=bank?emptyText:(selectId==='branchFilter'?'전체 지점':'은행을 먼저 선택');el.replaceChildren(new Option(placeholder,''),...vals.map(x=>new Option(x,x)));el.value=vals.includes(old)?old:'';el.disabled=!bank&&selectId!=='branchFilter';}
+const PEOPLE_MASTER=['김동호','김태한','강영구','김종수','임준택','송정훈','민준기','강우현','김현준','정명선'];
+const BANK_MASTER=['SC은행','iM뱅크','IBK기업은행','KB국민은행','NH농협은행','Sh수협은행','광주은행','기업','농협','대구은행','부산은행','산업은행','새마을금고','수협','수출입은행','신세계','신한은행','신한','씨티은행','우리은행','우체국','이마트','전북은행','제주은행','카카오뱅크','케이뱅크','토스뱅크','하나은행','현대백화점'];
+const canonicalBank=value=>String(value??'').trim()==='우리'?'우리은행':String(value??'').trim();
+const byId=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let records=[], charts={}, selectedDevice='', lastSavedKey='';
+function deviceGroup(s){const v=String(s??'').trim().toLowerCase();if(v.includes('atm')||v.includes('자동화기기'))return 'ATM';if(v.includes('단말')||v.includes('terminal')||v.includes('pos'))return '단말기';return '';}
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(saved))records=saved.map(r=>({...r,bank:canonicalBank(r.bank),manager:canonicalPerson(r.manager),result:resultStatusForSaved(r.result)}));}catch(e){console.warn('저장된 데이터 읽기 실패',e)}
+const norm=s=>String(s??'').toLowerCase().replace(/[\s_()\-]/g,'');
+function mapCol(headers,names){const hh=headers.map(norm);for(const n of names){const idx=hh.indexOf(norm(n));if(idx>=0)return idx;}for(const n of names){const idx=hh.findIndex(h=>h&&h.includes(norm(n)));if(idx>=0)return idx;}return -1;}
+function dateStr(x){if(x==null||x==='')return '';if(x instanceof Date&&!isNaN(x))return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');if(typeof x==='number'&&window.XLSX){const p=XLSX.SSF.parse_date_code(x);if(p)return `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`;}const s=String(x).trim();const m=s.match(/^(\d{4})[.\/\-년 ]+(\d{1,2})[.\/\-월 ]+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:(/^\d{4}-\d{2}-\d{2}$/.test(s)?s:'');}
+function resultStatusForSaved(s){return resultStatus(s);}
+function resultStatus(s){s=String(s??'').trim().toUpperCase();if(['Y','YES','정상','양호','완료','OK','1'].includes(s))return 'Y';if(['N','NO','이상','불량','NG','0','조치필요'].includes(s)||s.includes('조치'))return 'N';return '';}
+function canonicalPerson(value){const name=String(value??'').trim().replace(/\s*\(\s*\d+\s*\)\s*$/, '').trim();return name==='김형준'?'김현준':name;}
+function clean(row){return {bank:canonicalBank(row.bank),branch:String(row.branch??'').trim(),date:dateStr(row.date),device:String(row.device??'').trim(),manager:canonicalPerson(row.manager),result:resultStatus(row.result),received:dateStr(row.received),note:String(row.note??'').trim()};}
+function rowKey(r){return [r.bank,r.branch,r.date,r.device,canonicalPerson(r.manager)].map(norm).join('|');}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records));return true;}catch(e){alert('브라우저 저장소에 기록을 보관하지 못했습니다. 데이터 내보내기로 백업하세요.');return false;}}
+function merge(rows){const map=new Map(records.map((r,i)=>[rowKey(r),i]));let added=0,updated=0;for(const input of rows){const r=clean(input);if(!r.bank||!r.branch||!r.date)continue;const k=rowKey(r);if(map.has(k)){records[map.get(k)]=r;updated++;}else{map.set(k,records.length);records.push(r);added++;}}save();buildFilters();render();return {added,updated};}
+function parseSheet(rows){let headerIndex=-1,mapping={};for(let i=0;i<Math.min(rows.length,40);i++){const hdr=rows[i].map(x=>String(x??''));const col={};for(const key in A)col[key]=mapCol(hdr,A[key]);if(col.bank>=0&&col.branch>=0&&col.date>=0){headerIndex=i;mapping=col;break;}}if(headerIndex<0)throw new Error('필수 열(은행명, 지점명, 점검일자)을 찾지 못했습니다.');return rows.slice(headerIndex+1).map(arr=>Object.fromEntries(Object.keys(A).map(k=>[k,mapping[k]>=0?arr[mapping[k]]:'']))).filter(r=>String(r.bank??'').trim()&&String(r.branch??'').trim()&&dateStr(r.date));}
+async function importFile(file){if(!window.XLSX){alert('엑셀 처리 라이브러리가 로드되지 않았습니다. 인터넷 연결을 확인하세요.');return;}try{const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array',cellDates:true});let best=[],error=null;for(const name of wb.SheetNames){try{const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:true});const parsed=parseSheet(rows);if(parsed.length>best.length)best=parsed;}catch(e){error=e;}}if(!best.length)throw error||new Error('유효한 점검 내역이 없습니다.');const res=merge(best);byId('fileStatus').textContent=`${file.name} · ${res.added}건 추가, ${res.updated}건 갱신 · 전체 ${records.length}건`; }catch(e){alert('가져오기 실패: '+e.message);}}
+function uniq(key){return [...new Set(records.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));}
+function buildFilters(){
+  for(const [id,key,first] of [['personFilter','manager','전체 인원'],['bankFilter','bank','전체 은행'],['resultFilter','result','전체 결과'],['monthFilter','date','전체 월']]){
+    const el=byId(id), cur=el.value;
+    let vals;
+    if(key==='date'){
+      vals=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0'));
+    }else if(key==='manager'){
+      vals=[...new Set([...PEOPLE_MASTER, ...uniq('manager').map(canonicalPerson)])].filter(v=>v && v!=='정봉선');
+    }else if(key==='bank'){
+      vals=[...new Set([...BANK_MASTER, ...uniq('bank')])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
+    }else{
+      vals=key==='result'?['Y','N']:uniq(key);
+    }
+    el.replaceChildren(new Option(first,''), ...vals.map(v=>new Option(key==='date'?`${Number(v)}월`:v,v)));
+    el.value=vals.includes(cur)?cur:'';
+  }
+  if(byId('quickBank'))refreshQuickBanks();
+  refreshBranchSelect('branchFilter',byId('bankFilter').value,'전체 지점');
+  const personList=byId('personList');
+  if(personList){
+    const vals=[...new Set([...PEOPLE_MASTER,...uniq('manager').map(canonicalPerson)])].filter(v=>v && v!=='정봉선');
+    personList.replaceChildren(...vals.map(v=>new Option(v,v)));
+  }
+  const bankList=byId('bankList');
+  if(bankList){
+    const listVals=[...new Set([...BANK_MASTER, ...uniq('bank')])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
+    bankList.replaceChildren(...listVals.map(v=>new Option(v,v)));
+  }
+}
+function initQuickEntry(){
+ const persons=byId('quickPerson'),banks=byId('quickBank'),months=byId('quickMonth');
+ persons.replaceChildren(new Option('인원 선택',''),...PEOPLE_MASTER.map(n=>new Option(n,n)));
+ banks.replaceChildren(new Option('은행 선택',''),...[...new Set([...BANK_MASTER,...uniq('bank')])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')).map(n=>new Option(n,n)));
+ months.replaceChildren(new Option('월 선택',''),...Array.from({length:12},(_,i)=>new Option(`${i+1}월`,String(i+1).padStart(2,'0'))));
+ refreshBranchSelect('quickBranch',banks.value,'세부 지점 선택');
+}
+function refreshQuickBanks(){const bank=byId('quickBank'),old=bank.value;bank.replaceChildren(new Option('은행 선택',''),...[...new Set([...BANK_MASTER,...uniq('bank')])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko')).map(n=>new Option(n,n)));bank.value=old;refreshBranchSelect('quickBranch',bank.value,'세부 지점 선택');}
+function renderPersonalTabs(){
+ const nav=byId('personalTabs'),selected=byId('personFilter').value;
+ const names=['',...PEOPLE_MASTER];
+ nav.replaceChildren(...names.map(name=>{const button=document.createElement('button');button.type='button';button.className='person-tab'+(selected===name?' active':'');button.dataset.person=name;button.textContent=name||'전체';const count=document.createElement('span');count.className='count';count.textContent=String(records.filter(r=>!name||canonicalPerson(r.manager)===name).length);button.appendChild(count);return button;}));
+ // 개인별 목록은 은행/월/결과/ATM 탭 필터와 독립적으로 표시합니다.
+ const data=records.map((r,idx)=>({r,idx})).filter(({r})=>!selected||canonicalPerson(r.manager)===selected).sort((a,b)=>b.r.date.localeCompare(a.r.date)||b.idx-a.idx);
+ byId('personRecordTable').innerHTML='<thead><tr><th>인원</th><th>은행</th><th>점검 월</th><th>장비</th><th>점검결과</th><th>지점</th><th>관리</th></tr></thead><tbody>'+data.map(({r,idx})=>`<tr class="${rowKey(r)===lastSavedKey?'recent-record':''}"><td>${esc(canonicalPerson(r.manager))}</td><td>${esc(r.bank)}</td><td>${r.date?Number(r.date.slice(5,7))+'월':'-'}</td><td>${esc(r.device)}</td><td>${r.result?pill(r.result):'-'}</td><td>${esc(r.branch==='월간점검'?'':r.branch)}</td><td><button class="btn small light" data-action="edit" data-idx="${idx}">수정</button> <button class="btn small danger" data-action="delete" data-idx="${idx}">삭제</button></td></tr>`).join('')+(!data.length?'<tr><td colspan="7" class="empty">저장된 점검 기록이 없습니다. 위에서 인원·은행·점검 월·결과를 선택한 뒤 저장하세요.</td></tr>':'')+'</tbody>';
+}
+byId('fBank').addEventListener('change',()=>{const list=byId('branchList');list.replaceChildren(...branchesFor(byId('fBank').value).map(x=>new Option(x,x)));});
+byId('quickBank').addEventListener('change',()=>refreshBranchSelect('quickBranch',byId('quickBank').value,'세부 지점 선택'));
+byId('bankFilter').addEventListener('change',()=>{byId('branchFilter').value='';refreshBranchSelect('branchFilter',byId('bankFilter').value,'전체 지점');render();});
+byId('personalTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-person]');if(!b)return;byId('personFilter').value=b.dataset.person;byId('bankFilter').value='';refreshBranchSelect('branchFilter','','전체 지점');byId('monthFilter').value='';byId('resultFilter').value='';byId('searchInput').value='';selectedDevice='';document.querySelectorAll('.device-tab').forEach(tab=>{const active=tab.dataset.device==='';tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});render();});
+byId('personRecordTable').addEventListener('click',e=>{const btn=e.target.closest('button[data-action]');if(!btn)return;const idx=Number(btn.dataset.idx);if(btn.dataset.action==='delete'&&confirm('이 점검 내역을 삭제할까요?')){records.splice(idx,1);save();buildFilters();refreshQuickBanks();render();}if(btn.dataset.action==='edit'){editAt(idx);byId('entryForm').closest('details').open=true;byId('entryForm').scrollIntoView({behavior:'smooth',block:'center'});}});
+byId('quickForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const person=byId('quickPerson').value,bank=byId('quickBank').value,branch=byId('quickBranch').value,month=byId('quickMonth').value,result=byId('quickResult').value;
+ if(!person||!bank||!month||!result||(branchesFor(bank).length&&!branch)){byId('quickSaved').textContent='인원, 은행, 세부 지점, 점검 월, 결과를 확인하세요.';return;}
+ const date=`${new Date().getFullYear()}-${month}-01`;
+ const device=selectedDevice||'미지정';
+ const row=clean({manager:person,bank,branch:branch||'월간점검',date,device,result,note:'',received:''});
+ const existing=records.findIndex(r=>rowKey(r)===rowKey(row));
+ if(existing>=0)records[existing]=row;else records.push(row);
+ lastSavedKey=rowKey(row);
+ // 핵심: 차트, 필터, 외부 라이브러리와 무관하게 저장 결과를 즉시 화면에 씁니다.
+ const el=byId('latestSaved');
+ el.hidden=false;
+ byId('latestSavedContent').innerHTML=`<div class="latest-saved-content"><b>${esc(person)}</b>　|　${esc(bank)}　|　${esc(branch||'세부 지점 없음')}　|　${Number(month)}월　|　${esc(device)}　|　<b>${esc(result)}</b></div>`;
+ byId('quickSaved').textContent=`${existing>=0?'수정':'신규'} 기록이 아래에 표시되었습니다.`;
+ const personFilter=byId('personFilter');
+ if(personFilter)personFilter.value=person;
+ try{renderPersonalTabs();}catch(err){console.error('개인별 내역 출력 실패',err);}
+ const stored=save();
+ if(!stored)byId('quickSaved').textContent='기록은 화면에 표시됐지만 브라우저 저장이 제한됐습니다. 데이터를 내보내 백업하세요.';
+ try{buildFilters();byId('personFilter').value=person;renderPersonalTabs();}catch(err){console.error('필터 갱신 실패',err);}
+ try{render();}catch(err){console.warn('부가 통계·차트 출력 실패 (저장 내역은 유지)',err);}
+});
+function filtered(){const p=byId('personFilter').value,b=byId('bankFilter').value,br=byId('branchFilter').value,r=byId('resultFilter').value,m=byId('monthFilter').value,q=byId('searchInput').value.trim().toLowerCase();return records.filter(x=>(!selectedDevice||deviceGroup(x.device)===selectedDevice)&&(!p||canonicalPerson(x.manager)===p)&&(!b||x.bank===b)&&(!br||x.branch===br)&&(!r||x.result===r)&&(!m||x.date.slice(5,7)===m)&&(!q||[x.bank,x.branch,x.device,x.manager,x.note].some(v=>v.toLowerCase().includes(q))));}
+function groups(data,key){const out=new Map();for(const r of data){const k=typeof key==='function'?key(r):r[key];out.set(k,(out.get(k)||0)+1);}return [...out.entries()].map(([label,count])=>({label,count}));}
+function setChart(id,type,rows,colors){const can=byId(id);if(!window.Chart){const msg=can.parentNode.querySelector('.chart-offline-message');if(!msg){const label=document.createElement('div');label.className='empty chart-offline-message';label.textContent='차트는 인터넷 연결 시 표시됩니다. 점검 기록 저장과 조회는 정상 작동합니다.';can.parentNode.appendChild(label);}can.style.display='none';return;}if(charts[id])charts[id].destroy();charts[id]=new Chart(can,{type,data:{labels:rows.map(x=>x.label),datasets:[{data:rows.map(x=>x.count),backgroundColor:colors||['#2563eb','#38bdf8','#16a34a','#f59e0b','#dc2626','#818cf8','#14b8a6']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut',position:'bottom'},tooltip:{callbacks:{label:ctx=>`${ctx.label||''}: ${ctx.raw}건`}}},scales:type==='bar'?{y:{beginAtZero:true,ticks:{precision:0}}}:undefined}});}
+function pill(txt){return `<span class="pill ${txt==='Y'?'ok':txt==='N'?'bad':'warn'}">${esc(txt)}</span>`;}
+function render(){renderPersonalTabs();renderPortalSummary();const data=filtered();const total=data.length,normal=data.filter(r=>r.result==='Y').length,issue=data.filter(r=>r.result==='N').length;byId('kTotal').textContent=total+'건';byId('kNormal').textContent=normal+'건';byId('kIssue').textContent=issue+'건';byId('kRate').textContent=`${total?(100*normal/total).toFixed(1):0}%`;byId('kPeople').textContent=new Set(data.map(r=>r.manager).filter(Boolean)).size+'명';
+try{setChart('monthChart','bar',groups(data,r=>r.date.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label)),['#2563eb']);setChart('bankChart','bar',groups(data,'bank').sort((a,b)=>b.count-a.count),['#38bdf8']);setChart('personChart','bar',groups(data,r=>canonicalPerson(r.manager)).filter(x=>x.label).sort((a,b)=>b.count-a.count),['#38bdf8']);setChart('resultChart','doughnut',groups(data,'result').sort((a,b)=>b.count-a.count));}catch(chartError){console.warn('차트 표시 오류',chartError);}
+const summary=new Map();for(const r of data){if(!summary.has(r.bank))summary.set(r.bank,{bank:r.bank,total:0,normal:0,issue:0});const a=summary.get(r.bank);a.total++;if(r.result==='Y')a.normal++;if(r.result==='N')a.issue++;}const ss=[...summary.values()].sort((a,b)=>b.total-a.total);byId('summaryTable').innerHTML='<thead><tr><th>은행명</th><th>점검건수</th><th>Y (정상)</th><th>N (이상)</th><th>정상 비율</th></tr></thead><tbody>'+ss.map(x=>`<tr><td>${esc(x.bank)}</td><td class="num">${x.total}</td><td class="num">${x.normal}</td><td class="num">${x.issue}</td><td class="num">${(x.normal/x.total*100).toFixed(1)}%</td></tr>`).join('')+(!ss.length?'<tr><td colspan="5" class="empty">등록된 데이터가 없습니다.</td></tr>':'')+'</tbody>';
+const indexed=data.map(r=>({r,idx:records.indexOf(r)})).sort((a,b)=>b.r.date.localeCompare(a.r.date));byId('detailCount').textContent=`(${indexed.length.toLocaleString('ko-KR')}건)`;byId('detailTable').innerHTML='<thead><tr><th>점검일자</th><th>은행</th><th>지점</th><th>장비명</th><th>담당자</th><th>점검결과</th><th>비고</th><th>관리</th></tr></thead><tbody>'+indexed.map(({r,idx})=>`<tr><td>${esc(r.date)}</td><td>${esc(r.bank)}</td><td>${esc(r.branch)}</td><td>${esc(r.device)}</td><td>${esc(canonicalPerson(r.manager))}</td><td>${r.result?pill(r.result):'<span class="muted">-</span>'}</td><td title="${esc(r.note)}">${esc(r.note.length>30?r.note.slice(0,30)+'…':r.note)}</td><td><button class="btn small light" data-action="edit" data-idx="${idx}">수정</button> <button class="btn small light" data-action="print" data-idx="${idx}">확인서</button> <button class="btn small danger" data-action="delete" data-idx="${idx}">삭제</button></td></tr>`).join('')+(!indexed.length?'<tr><td colspan="8" class="empty">내역이 없습니다. 엑셀 업로드 또는 직접 입력으로 시작하세요.</td></tr>':'')+'</tbody>';
+}
+let editing=-1;
+function buildPersonChecks(){
+  const el=byId('personOptions');
+  const all=document.createElement('label');all.className='all';
+  const toggle=document.createElement('input');toggle.type='checkbox';toggle.id='pickAll';
+  all.append(toggle,document.createTextNode('전체 선택'));el.appendChild(all);
+  for(const name of PEOPLE_MASTER){
+    const item=document.createElement('label');
+    const cb=document.createElement('input');cb.type='checkbox';cb.name='pickPerson';cb.value=name;
+    item.append(cb,document.createTextNode(name));el.appendChild(item);
+    cb.addEventListener('change',()=>{toggle.checked=selectedPeople().length===PEOPLE_MASTER.length;toggle.indeterminate=selectedPeople().length>0&&!toggle.checked;});
+  }
+  toggle.addEventListener('change',()=>{el.querySelectorAll('input[name="pickPerson"]').forEach(c=>c.checked=toggle.checked);toggle.indeterminate=false;});
+  setSelectedPeople(byId('personFilter').value && PEOPLE_MASTER.includes(byId('personFilter').value)?[byId('personFilter').value]:[]);
+}
+function selectedPeople(){return [...document.querySelectorAll('input[name="pickPerson"]:checked')].map(x=>x.value);}
+function setSelectedPeople(names){
+  document.querySelectorAll('input[name="pickPerson"]').forEach(c=>c.checked=names.includes(c.value));
+  const all=byId('pickAll'),n=selectedPeople().length;
+  if(all){all.checked=n===PEOPLE_MASTER.length;all.indeterminate=n>0&&n<PEOPLE_MASTER.length;}
+}
+function resetForm(){
+  byId('entryForm').reset();editing=-1;
+  setSelectedPeople(byId('personFilter').value && PEOPLE_MASTER.includes(byId('personFilter').value)?[byId('personFilter').value]:[]);
+  byId('entryForm').querySelector('button[type=submit]').textContent='점검 내역 저장';
+}
+function editAt(i){
+  const r=records[i];if(!r)return;
+  editing=i;
+  const ids={fBank:'bank',fBranch:'branch',fDate:'date',fDevice:'device',fResult:'result',fReceived:'received',fNote:'note'};
+  for(const [id,key] of Object.entries(ids))byId(id).value=r[key];
+  setSelectedPeople(PEOPLE_MASTER.includes(canonicalPerson(r.manager))?[canonicalPerson(r.manager)]:[]);
+  if(!PEOPLE_MASTER.includes(canonicalPerson(r.manager))){alert('이전 명단의 담당자입니다. 변경할 담당자를 선택해 저장하세요.');}
+  byId('entryForm').querySelector('button[type=submit]').textContent='수정 내역 저장';
+  if(!r.result)byId('fResult').value='Y';byId('fBank').focus();
+}
+function dataFromForm(){return clean({bank:byId('fBank').value,branch:byId('fBranch').value,date:byId('fDate').value,device:byId('fDevice').value,result:byId('fResult').value,received:byId('fReceived').value,note:byId('fNote').value});}
+byId('entryForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const r=dataFromForm(),people=selectedPeople();
+  if(!r.bank||!r.branch||!r.date)return alert('은행명, 지점명, 점검일자를 입력하세요.');
+  if(!people.length)return alert('점검 담당 인원을 한 명 이상 선택하세요.');
+  if(editing>=0){records.splice(editing,1);editing=-1;}
+  const res=merge(people.map(manager=>({...r,manager})));
+  byId('fileStatus').textContent=`${people.length}명 대상 점검 내역 저장: ${res.added}건 추가, ${res.updated}건 갱신 · 전체 ${records.length}건`;
+  // 저장 후 개인별 점검 내역을 빠르게 확인할 수 있도록 선택 상태 유지
+  resetForm();
+  if(people.length===1){byId('personFilter').value=people[0];byId('bankFilter').value='';refreshBranchSelect('branchFilter','','전체 지점');byId('monthFilter').value='';byId('resultFilter').value='';byId('searchInput').value='';render();}
+});
+byId('clearFormBtn').onclick=resetForm;
+byId('detailTable').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;const idx=Number(b.dataset.idx);if(b.dataset.action==='edit')editAt(idx);if(b.dataset.action==='delete'&&confirm('선택한 점검 내역을 삭제할까요?')){records.splice(idx,1);save();buildFilters();render();}if(b.dataset.action==='print')printRecord(records[idx]);});
+function printRecord(r){if(!r)return;const popup=window.open('','_blank','width=800,height=900');if(!popup)return alert('팝업 차단을 해제하세요.');const fields=[['은행명',r.bank],['지점명',r.branch],['점검일자',r.date],['장비명',r.device],['점검담당자',r.manager],['점검결과',r.result],['비고',r.note]];popup.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>정기점검 확인서 (관리용)</title><style>body{font-family:Malgun Gothic,Arial,sans-serif;margin:55px;color:#172033}h1{text-align:center;margin-bottom:9px}.sub{text-align:center;color:#666;font-size:13px;margin-bottom:35px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;text-align:left;padding:13px;white-space:pre-wrap}th{width:155px;background:#f1f5f9}.foot{margin-top:35px;font-size:12px;color:#555}</style></head><body><h1>정기점검 확인서</h1><div class="sub">내부 관리용 출력본 · 은행 공식 확인서가 아닙니다.</div><table>'+fields.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)||'　'}</td></tr>`).join('')+'</table><div class="foot">※ 등록된 점검 기록을 바탕으로 작성된 관리용 문서입니다. 실제 서명·승인 사실을 증명하지 않습니다.</div></body></html>');popup.document.close();popup.focus();popup.print();}
+function exportRows(rows,filename){if(!window.XLSX)return alert('엑셀 처리 라이브러리가 필요합니다.');const ws=XLSX.utils.json_to_sheet(rows,{header:columns});ws['!cols']=columns.map(k=>({wch:k==='비고'?40:17}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'정기점검');XLSX.writeFile(wb,filename);}
+function outward(r){return {'은행명':r.bank,'지점명':r.branch,'점검일자':r.date,'장비명':r.device,'점검담당자':canonicalPerson(r.manager),'점검결과':r.result,'확인서수령일':r.received,'비고':r.note};}
+function renderPortalCalendar(){
+  const monthEl=byId('calendarMonth'), grid=byId('calendarGrid'), todayEl=byId('todayLabel');
+  if(!grid||!monthEl||!todayEl) return;
+  const now=new Date();
+  const year=now.getFullYear(), month=now.getMonth();
+  monthEl.textContent=`${year}.${String(month+1).padStart(2,'0')}`;
+  todayEl.textContent=`${year}-${String(month+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const first=new Date(year,month,1), last=new Date(year,month+1,0);
+  const prevLast=new Date(year,month,0).getDate();
+  const startDay=first.getDay();
+  const totalCells=Math.ceil((startDay+last.getDate())/7)*7;
+  const cells=[];
+  for(let i=0;i<totalCells;i++){
+    let d, cls='';
+    if(i<startDay){d=prevLast-startDay+i+1;cls='muted';}
+    else if(i>=startDay+last.getDate()){d=i-(startDay+last.getDate())+1;cls='muted';}
+    else{d=i-startDay+1;if(d===now.getDate())cls='today';}
+    cells.push(`<div class="${cls}">${d}</div>`);
+  }
+  grid.innerHTML=cells.join('');
+}
+function renderPortalSummary(){
+  const profileName=byId('portalProfileName'), profileSub=byId('portalProfileSub'), deviceInfo=byId('portalDeviceInfo');
+  const personCount=byId('portalPersonCount'), recordCount=byId('portalRecordCount'), userInfo=byId('portalUserInfo');
+  const person=byId('personFilter')?.value||byId('quickPerson')?.value||'';
+  const displayPerson=person||'정기점검';
+  if(profileName) profileName.textContent=displayPerson;
+  if(profileSub) profileSub.textContent=person?`${person} 담당 내역 조회중`:'은행별 점검 포털';
+  if(deviceInfo) deviceInfo.textContent=selectedDevice||'전체';
+  if(personCount) personCount.textContent=`${new Set(records.map(r=>canonicalPerson(r.manager)).filter(Boolean)).size}명`;
+  if(recordCount) recordCount.textContent=`${records.length}건`;
+  if(userInfo) userInfo.textContent=person?`담당자 : ${person}`:'정기점검 확인서 관리자';
+
+  const filteredData=filtered();
+  const todayRecordSummary=byId('todayRecordSummary'), todayPersonSummary=byId('todayPersonSummary'), todayDeviceSummary=byId('todayDeviceSummary'), todayBankSummary=byId('todayBankSummary');
+  if(todayRecordSummary) todayRecordSummary.textContent=`${filteredData.length}건`;
+  if(todayPersonSummary) todayPersonSummary.textContent=byId('personFilter')?.value||'전체';
+  if(todayDeviceSummary) todayDeviceSummary.textContent=selectedDevice||'전체';
+  if(todayBankSummary) todayBankSummary.textContent=`${new Set(filteredData.map(r=>r.bank).filter(Boolean)).size}개`;
+
+  const recentWrap=byId('recentRecordList'), recentCount=byId('recentRecordCount');
+  if(recentWrap){
+    const recent=[...records].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+    recentWrap.innerHTML=recent.length?recent.map(r=>`<div class="recent-item"><div class="line1">${esc(canonicalPerson(r.manager)||'미지정')} · ${esc(r.bank)}</div><div class="line2">${esc(r.branch==='월간점검'?'세부지점 없음':r.branch)} / ${r.date?Number(r.date.slice(5,7))+'월':'-'} / ${esc(r.result||'-')}</div></div>`).join(''):'<div class="empty-note">최근 저장된 점검 내역이 없습니다.</div>';
+    if(recentCount) recentCount.textContent=`${recent.length}건`;
+  }
+}
+
+document.querySelectorAll('.device-tab').forEach(btn=>btn.addEventListener('click',()=>{selectedDevice=btn.dataset.device;document.querySelectorAll('.device-tab').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});render();}));
+byId('templateBtn').onclick=()=>exportRows([],'은행별_정기점검_입력양식.xlsx');byId('exportBtn').onclick=()=>exportRows(records.map(outward),'은행별_정기점검_전체데이터.xlsx');byId('uploadBtn').onclick=()=>byId('fileInput').click();byId('fileInput').onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value='';};for(const id of ['personFilter','bankFilter','branchFilter','resultFilter','monthFilter','searchInput'])byId(id).addEventListener('input',render);
+const dz=byId('dropZone');dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='#2563eb'});dz.addEventListener('dragleave',()=>dz.style.borderColor='#93c5fd');dz.addEventListener('drop',e=>{e.preventDefault();dz.style.borderColor='#93c5fd';if(e.dataTransfer.files[0])importFile(e.dataTransfer.files[0]);});buildFilters();buildPersonChecks();initQuickEntry();renderPortalCalendar();render();
+</script></body></html>
